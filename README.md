@@ -59,7 +59,34 @@ uv sync            # recreate the environment from pyproject.toml and uv.lock
 uv run jupyter lab --no-browser --port 8888
 ```
 
-Jupyter runs on the Mac Studio and is reached from the laptop through an SSH tunnel (`jtun` / `jlab` shell helpers).
+### Running Jupyter on the Mac Studio
+
+Jupyter runs on the Mac Studio and is reached from the laptop through an SSH tunnel.
+
+**On the Studio**, start Jupyter in a tmux session so it keeps running after you log out:
+
+```bash
+cd ~/projects/power-mlops
+/opt/homebrew/bin/tmux new -d -s jupyter '/opt/homebrew/bin/uv run jupyter lab --no-browser --port 8888'
+/opt/homebrew/bin/uv run jupyter server list   # shows the URL with the token
+```
+
+**On the laptop**, open the tunnel (`command` bypasses Ghostty's SSH wrapper, which can stall it):
+
+```bash
+command ssh -N -L 8888:localhost:8888 studio.local
+```
+
+Then open `http://127.0.0.1:8888/lab?token=...` in the browser. Shell helpers: `jtun` / `jtunoff` (tunnel only), `jlab` (start Jupyter if needed, open the tunnel, print the token).
+
+**Troubleshooting**
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Browser: `ERR_CONNECTION_REFUSED` | Tunnel not running on the laptop | Restart the tunnel; check with `lsof -nP -iTCP:8888 -sTCP:LISTEN` on the laptop |
+| Tunnel: `channel 2: open failed: connect failed: Connection refused` | Jupyter stopped on the Studio | Restart Jupyter in tmux (above) |
+| Tunnel shows only "Setting up xterm-ghostty terminfo..." and the page won't load | Ghostty's SSH wrapper stalled | Use `command ssh ...` |
+| `jupyter server list` shows another port | 8888 was busy | Use that port in the tunnel command |
 
 ## Project status
 
