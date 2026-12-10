@@ -59,6 +59,46 @@ uv sync            # recreate the environment from pyproject.toml and uv.lock
 uv run jupyter lab --no-browser --port 8888
 ```
 
+### Using the project in VS Code over SSH
+
+VS Code can run an editor window directly on the Mac Studio, where Git and the project environment are installed.
+
+**On the Studio**
+
+1. Enable **System Settings → General → Sharing → Remote Login**.
+2. Allow SSH access for the account you will use.
+3. Add your laptop's public SSH key to `~/.ssh/authorized_keys`, or configure the same SSH agent/key flow you use for normal SSH connections.
+
+**On the laptop**
+
+1. Configure `~/.ssh/config` for the Studio. Use your own account name and key path:
+
+   ```sshconfig
+   Host studio
+     HostName studio.local
+     User your-account-name
+     IdentityFile ~/.ssh/id_ed25519
+   ```
+
+2. Verify the connection before opening VS Code:
+
+   ```bash
+   ssh studio
+   ```
+
+3. Install the **Remote - SSH** extension in VS Code.
+4. Open the Command Palette with `Cmd+Shift+P`, then select:
+
+   ```text
+   Remote-SSH: Connect to Host...
+   ```
+
+5. Select `studio`, or choose **Add New SSH Host...** if it is not listed. Enter the SSH command, for example `ssh studio`, to add it to VS Code's SSH configuration.
+6. When VS Code opens the remote window, confirm that the window indicator in the bottom-left corner reads `SSH: studio`.
+7. Select **Open Folder**, enter `/Users/jhourihane/projects/power-mlops` (or the Studio path where this repository is checked out), and select **OK**.
+
+VS Code will install its remote server components on the Studio automatically. From that point, the integrated terminal runs on the Studio and is suitable for project commands such as `uv sync`, running scripts and starting Jupyter. Local laptop VS Code may not see remote-SSH extensions or tools, so install extensions in the remote window when prompted.
+
 ### Running Jupyter on the Mac Studio
 
 Jupyter runs on the Mac Studio and is reached from the laptop through an SSH tunnel.
