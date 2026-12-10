@@ -2,6 +2,29 @@
 
 End-to-end MLOps project: forecasting German day-ahead electricity prices, built step by step as a Kubeflow pipeline (training, tuning, serving, monitoring), later extended with Databricks and an LLM component.
 
+## Architecture
+
+```text
+SMARD API/CSV
+      |
+      v
+Bronze  -->  Silver  -->  Gold
+raw files     Parquet       model features
+      |           |             |
+      +-----------+-------------+
+                  |
+                  v
+        Jupyter / Python scripts
+                  |
+                  v
+    Kubeflow pipeline -> MLflow -> model serving
+                  |
+                  v
+       monitoring and LLM evaluation
+```
+
+The repository holds code and notebooks. Runtime data is kept outside the repository in `~/data/lake/`, and Kubernetes data services may later be backed by local MinIO storage.
+
 ## Data source
 
 Day-ahead wholesale electricity prices from **SMARD**, the electricity market data platform of the Bundesnetzagentur: <https://www.smard.de>
@@ -52,11 +75,52 @@ Later, the lake moves to MinIO (S3-compatible object storage on the Mac Studio) 
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/).
+### Prerequisites
+
+- macOS on the Mac Studio
+- [uv](https://docs.astral.sh/uv/)
+- Docker Desktop or another Docker-compatible runtime
+- [kubectl](https://kubernetes.io/docs/tasks/tools/) and [kind](https://kind.sigs.k8s.io/) for the local Kubernetes environment
+
+For local Kubernetes work, start Docker before creating the kind cluster. A four-core, 16 GB allocation is a practical starting point; reduce it for a lighter laptop setup or increase it if pipeline pods are frequently pending.
+
+### Repository layout
+
+```text
+power-mlops/
+  notebooks/       exploratory and analysis notebooks
+  scripts/         repeatable ingestion and pipeline utilities
+  src/             reusable Python package code
+  pyproject.toml   project dependencies and metadata
+  uv.lock          reproducible dependency lockfile
+```
+
+Runtime data is intentionally outside the repository:
+
+```text
+~/data/lake/
+  bronze/
+  silver/
+  gold/
+  README.md
+```
+
+### First-run commands
+
+Run these commands from the repository root:
 
 ```bash
-uv sync            # recreate the environment from pyproject.toml and uv.lock
+uv sync                                    # create or refresh .venv
+uv run python scripts/ingest_smard.py      # download bronze data from 2025-01-01
 uv run jupyter lab --no-browser --port 8888
+```
+
+Check the Python environment and Kubeflow SDK with:
+
+```bash
+uv run python -c "import kfp, pandas, pyarrow; print('environment ready')"
+kubectl get nodes
+kind get clusters
 ```
 
 ### Using the project in VS Code over SSH
@@ -127,6 +191,37 @@ Then open `http://127.0.0.1:8888/lab?token=...` in the browser. Shell helpers: `
 | Tunnel: `channel 2: open failed: connect failed: Connection refused` | Jupyter stopped on the Studio | Restart Jupyter in tmux (above) |
 | Tunnel shows only "Setting up xterm-ghostty terminfo..." and the page won't load | Ghostty's SSH wrapper stalled | Use `command ssh ...` |
 | `jupyter server list` shows another port | 8888 was busy | Use that port in the tunnel command |
+
+### Ports and local resources
+
+| Service | Default port | Access |
+|---|---:|---|
+| JupyterLab | 8888 | Studio SSH tunnel |
+| SSH | 22 | Laptop to Studio |
+| Kubeflow / Istio ingress | TBD | Add after installing Kubeflow and record the local port in this table |
+| MinIO console/API | TBD | Add after configuring local object storage |
+
+Monitor local resource pressure before installing or restarting workloads:
+
+```bash
+docker stats
+kubectl get nodes
+kubectl get pods -A
+kubectl top nodes
+kubectl top pods -A
+```
+
+Stop Jupyter and delete the kind cluster when the local environment is no longer needed:
+
+```bash
+# On the Studio
+/opt/homebrew/bin/tmux kill-session -t jupyter
+
+# On the machine running kind
+kind delete cluster --name <cluster-name>
+```
+
+Jupyter data and downloaded lake files are not removed by these commands. Delete `~/data/lake/` only when that data is explicitly no longer needed.
 
 ## Project status
 
