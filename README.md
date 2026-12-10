@@ -127,6 +127,8 @@ kind get clusters
 
 VS Code can run an editor window directly on the Mac Studio, where Git and the project environment are installed.
 
+For VS Code's general Remote - SSH setup and troubleshooting, see the [official SSH tutorial](https://code.visualstudio.com/docs/remote/ssh-tutorial).
+
 **On the Studio**
 
 1. Enable **System Settings → General → Sharing → Remote Login**.
