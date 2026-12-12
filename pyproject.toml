@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",
+    "holidays>=0.109",
     "httpx>=0.29.0",
     "jupyterlab>=4.6.7",
     "kfp>=2.18.3",
