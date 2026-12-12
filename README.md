@@ -46,7 +46,12 @@ import pandas as pd
 df = pd.read_csv("prices.csv", sep=";", decimal=",", thousands=".")
 ```
 
-For automated pipelines, SMARD also offers the data as JSON via an API, which is better suited to a scheduled pipeline step than manual downloads.
+For automated pipelines, SMARD also offers the data as JSON via an API, which is better suited to a scheduled pipeline step than manual downloads. This project uses the API:
+
+- `scripts/ingest_smard.py [start-date]` downloads weekly JSON chunks into bronze (default start 2025-01-01; existing chunks are skipped, the newest week is always refreshed).
+- `scripts/build_silver.py` rebuilds silver from those chunks: UTC hourly index, float prices, Parquet by year, plus a quick quality report (row count, missing hours, negative prices).
+
+The API timestamps are already UTC epoch milliseconds, so the daylight-saving handling above is only needed for manual CSV downloads.
 
 **Licence and attribution:** check SMARD's terms of use before publishing data or results, and credit the source as "Bundesnetzagentur | SMARD.de".
 
@@ -89,7 +94,8 @@ For local Kubernetes work, start Docker before creating the kind cluster. A four
 ```text
 power-mlops/
   notebooks/       exploratory and analysis notebooks
-  scripts/         repeatable ingestion and pipeline utilities
+  scripts/         ingestion, silver build, LLM benchmark
+  gateway/         local LLM gateway lab (Ollama, MLX, LiteLLM, router)
   src/             reusable Python package code
   pyproject.toml   project dependencies and metadata
   uv.lock          reproducible dependency lockfile
@@ -112,6 +118,7 @@ Run these commands from the repository root:
 ```bash
 uv sync                                    # create or refresh .venv
 uv run python scripts/ingest_smard.py      # download bronze data from 2025-01-01
+uv run python scripts/build_silver.py      # bronze JSON -> silver Parquet
 uv run jupyter lab --no-browser --port 8888
 ```
 
@@ -200,6 +207,10 @@ Then open `http://127.0.0.1:8888/lab?token=...` in the browser. Shell helpers: `
 |---|---:|---|
 | JupyterLab | 8888 | Studio SSH tunnel |
 | SSH | 22 | Laptop to Studio |
+| Ollama (small model) | 11434 | localhost; see `gateway/README.md` |
+| MLX server (large model) | 8080 | localhost |
+| LiteLLM gateway | 4000 | localhost, master key in `.env` |
+| Router | 8000 | localhost |
 | Kubeflow / Istio ingress | TBD | Add after installing Kubeflow and record the local port in this table |
 | MinIO console/API | TBD | Add after configuring local object storage |
 
@@ -236,4 +247,6 @@ Jupyter data and downloaded lake files are not removed by these commands. Delete
 - [ ] Week 6: monitoring (Prometheus, Grafana, Evidently drift)
 - [ ] Week 7: LLM serving and prompt evaluation
 - [ ] Week 8: GitOps deployment (Helm, Argo CD) and write-up
+
+Side lab (done ahead of week 7): local LLM gateway with a small/large router and a finance benchmark, see [`gateway/README.md`](gateway/README.md).
 

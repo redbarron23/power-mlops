@@ -1,7 +1,7 @@
 model_list:
   - model_name: small
     litellm_params:
-      model: ollama_chat/qwen2.5:7b        # e.g. a 4B model in Ollama
+      model: ollama_chat/qwen2.5:7b        # small model in Ollama (ollama list)
       api_base: http://localhost:11434
   - model_name: large
     litellm_params:
