@@ -11,5 +11,5 @@ __pycache__/
 build/
 data/
 dist/
-uv.lock
 wheels/
+.env

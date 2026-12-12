@@ -1,0 +1,13 @@
+model_list:
+  - model_name: small
+    litellm_params:
+      model: ollama_chat/qwen2.5:7b        # e.g. a 4B model in Ollama
+      api_base: http://localhost:11434
+  - model_name: large
+    litellm_params:
+      model: openai/mlx-community/Qwen3.8-27B-4bit
+      api_base: http://localhost:8080/v1
+      api_key: none
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

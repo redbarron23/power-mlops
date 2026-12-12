@@ -5,12 +5,16 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.168.0",
+    "httpx>=0.29.0",
     "jupyterlab>=4.6.7",
     "kfp>=2.18.3",
+    "litellm[proxy]>=1.113.3",
     "matplotlib>=3.11.2",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "scikit-learn>=1.9.1",
+    "uvicorn>=0.56.0",
 ]
 
 [project.scripts]
