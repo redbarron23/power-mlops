@@ -1,0 +1,32 @@
+{
+    "id": "chatcmpl-7583d9fe-705a-44bf-bd69-3cf3cba64e77",
+    "created": 1797105002,
+    "model": "large",
+    "object": "chat.completion",
+    "system_fingerprint": "0.32.2-0.32.5-macOS-27.2.1-arm64-arm-64bit-Mach-O-applegpu_g17s",
+    "choices": [
+        {
+            "finish_reason": "stop",
+            "index": 0,
+            "message": {
+                "content": "\n\nThe current ratio is:\n\n**Current Assets ÷ Current Liabilities**\n\nIf the **400k** refers to **current liabilities**:\n\n**500k ÷ 400k = 1.25**\n\nSo the current ratio is **1.25:1**.\n\nIf the 400k is **total liabilities** rather than current liabilities, you can’t calculate the current ratio without knowing the current liabilities.",
+                "role": "assistant",
+                "reasoning_content": "We need answer user's simple finance question. Need compute current ratio = current assets / current liabilities. They say current assets 500k and liabilities 400k. Ambiguity: current ratio uses current liabilities, not total liabilities. If they mean current liabilities 400k, ratio = 500/400 = 1.25. If liabilities are total liabilities, cannot compute current ratio without current liabilities. Need likely answer: 1.25:1 assuming 400k are current liabilities. Provide concise.\n",
+                "provider_specific_fields": {
+                    "reasoning": "We need answer user's simple finance question. Need compute current ratio = current assets / current liabilities. They say current assets 500k and liabilities 400k. Ambiguity: current ratio uses current liabilities, not total liabilities. If they mean current liabilities 400k, ratio = 500/400 = 1.25. If liabilities are total liabilities, cannot compute current ratio without current liabilities. Need likely answer: 1.25:1 assuming 400k are current liabilities. Provide concise.\n"
+                }
+            },
+            "provider_specific_fields": {}
+        }
+    ],
+    "usage": {
+        "completion_tokens": 216,
+        "prompt_tokens": 74,
+        "total_tokens": 290,
+        "prompt_tokens_details": {
+            "cached_tokens": 0
+        }
+    },
+    "x_routed_to": "large",
+    "x_latency_s": 9.28
+}

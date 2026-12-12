@@ -1,0 +1,23 @@
+{
+    "id": "chatcmpl-3d08ba90-aa90-4b70-8066-3e2de776920d",
+    "created": 1797107718,
+    "model": "small",
+    "object": "chat.completion",
+    "choices": [
+        {
+            "finish_reason": "stop",
+            "index": 0,
+            "message": {
+                "content": "The current ratio is a liquidity ratio that measures a company's ability to pay off its short-term liabilities with its current assets. It is calculated by dividing current assets by current liabilities.\n\nGiven:\n- Current assets = 500,000\n- Current liabilities = 400,000\n\nThe current ratio is calculated as follows:\n\n\\[ \\text{Current Ratio} = \\frac{\\text{Current Assets}}{\\text{Current Liabilities}} = \\frac{500,000}{400,000} = 1.25 \\]\n\nSo, the current ratio is 1.25.",
+                "role": "assistant"
+            }
+        }
+    ],
+    "usage": {
+        "completion_tokens": 136,
+        "prompt_tokens": 51,
+        "total_tokens": 187
+    },
+    "x_routed_to": "small",
+    "x_latency_s": 4.73
+}
