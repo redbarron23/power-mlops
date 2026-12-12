@@ -239,8 +239,9 @@ Jupyter data and downloaded lake files are not removed by these commands. Delete
 ## Project status
 
 - [x] Week 1: local kind cluster, Jupyter on the Mac Studio, data lake layout
-- [ ] Week 1: Kubeflow Pipelines installed
-- [ ] Week 2: first pipeline (load → features → train → evaluate)
+- [x] Week 1: SMARD prices through bronze → silver → gold; wind, solar, load and residual load forecasts through bronze → silver
+- [ ] Week 1: Kubeflow Pipelines installed (kind cluster `kind-ml` is up, Kubeflow not yet)
+- [ ] Week 2: first pipeline (load → features → train → evaluate). The steps exist as scripts (`build_gold.py`, `train_baseline.py`; naive_24h still beats gradient boosting); not yet a Kubeflow pipeline
 - [ ] Week 3: parameters, caching, scheduled runs, MLflow tracking
 - [ ] Week 4: hyperparameter tuning with Katib
 - [ ] Week 5: model serving with KServe, canary rollout
