@@ -1,0 +1,344 @@
+# Backlog
+
+Generated from `scripts/backlog.py`; edit there, then run `uv run python scripts/backlog.py md`.
+
+## Scenario
+
+You are the ML platform engineer in the forecasting team of a mid-size German energy
+company. Three internal customers depend on you:
+
+- **Trading desk**: bids on the day-ahead market; gate closure is 12:00 CET, so a
+  price forecast for tomorrow must be ready by 11:00 CET every day.
+- **Grid operations**: plans for tomorrow's load (Netzlast) and renewable feed-in.
+- **Risk & compliance**: needs every production model documented, reproducible and
+  monitored (model risk management, audit).
+
+Data comes from SMARD (Bundesnetzagentur). Everything runs on the Mac Studio lab:
+kind + Kubeflow, MLflow, and the local LLM gateway.
+
+## M1 Data foundation
+
+Reliable bronze, silver and gold data for prices, load and renewables
+
+### Backfill day-ahead prices from 2019
+
+*trading*: Trading wants several years of history to see seasonality and the 2022 price crisis.
+
+- [ ] `ingest_smard.py 2019-01-01` downloads all weekly chunks into bronze
+- [ ] `build_silver.py` writes one Parquet partition per year, 2019 to today
+- [ ] Quality report shows rows, missing hours and negative-price hours per year
+
+### Ingest load and renewable generation series (done)
+
+*grid-ops*: Grid operations needs load (Netzlast), wind and solar feed-in next to prices.
+
+- [x] Ingest script takes a SMARD filter id as a parameter (price 4169, plus load, wind onshore, wind offshore and solar: look the ids up on smard.de and note them in the README)
+- [x] Each series lands in its own bronze folder and silver table
+- [x] Lake README lists each dataset with source, filter id, start date and licence
+
+> Done: wind, solar, load and residual load forecasts ingested into bronze and silver (commit 3140196).
+
+### Data quality checks on silver
+
+*risk*: Risk asks how we know the data is complete before a model uses it.
+
+- [ ] Checks for missing hours, duplicate timestamps, DST days with 23/25 hours, values outside a plausible range
+- [ ] Checks run as part of build_silver and fail loudly
+- [ ] Results written to a small JSON report per run
+
+### Gold feature table (done)
+
+*team*: Models need one table with the target and its features, built the same way every time.
+
+- [x] Features: price lags 24h and 168h, hour, weekday, German public holidays, load, renewables share of load
+- [x] Written to gold as Parquet with a feature list in the README
+- [x] No feature uses information that was not available at 11:00 CET the day before (no leakage)
+
+> Done: build_gold.py with price lags, rolling stats, calendar and holiday features (commit 65bf1a2).
+
+## M2 Forecasting models
+
+Baselines, then price and load forecasts that beat them
+
+### Baselines for the day-ahead price (done)
+
+*trading*: Before any model, Trading wants to know what 'yesterday's price' already achieves.
+
+- [x] Naive baselines: same hour yesterday (lag 24) and same hour last week (lag 168)
+- [x] Time-based split: train up to a cut-off date, test on the months after it
+- [x] MAE and RMSE in EUR/MWh per baseline in notebook 02
+
+> Done: train_baseline.py with naive_24h and naive_168h on a time-based split (commit bd357c0).
+
+### Gradient-boosting price forecast
+
+*trading*: Trading needs a forecast that is clearly better than the baselines.
+
+- [ ] HistGradientBoostingRegressor on the gold features
+- [ ] Rolling-origin backtest over at least 6 months
+- [ ] Beats the best baseline on MAE; result and caveats written up in the notebook
+
+> First version in train_baseline.py (commit bd357c0), but naive_24h still beats it on MAE. Next: rolling-origin backtest, check features for staleness, tune.
+
+### Load (Netzlast) forecast for tomorrow
+
+*grid-ops*: Grid operations plans with tomorrow's load: a classic utility demand forecast.
+
+- [ ] Same approach as the price model: baselines first, then a model
+- [ ] MAE in MW and as a percentage (MAPE) per hour of day
+- [ ] Note where the error is largest (holidays, DST, heat waves)
+
+### Negative-price risk as a classification problem
+
+*trading, risk*: Trading asks: what is the probability that tomorrow's price goes below zero in a given hour?
+
+- [ ] Frame as binary classification; explain why not regression (Designing ML Systems, ch. 2)
+- [ ] Handle class imbalance; report precision, recall and a calibration plot
+- [ ] One paragraph for a non-technical reader on how to use the probability
+
+### Prediction intervals
+
+*risk*: Risk wants a range, not just a point: how wrong could tomorrow's forecast be?
+
+- [ ] Quantile regression (10% and 90%) for the price model
+- [ ] Coverage check: the 80% interval contains about 80% of actual prices in the test period
+
+## M3 MLOps pipeline
+
+Kubeflow pipeline, MLflow tracking and registry, serving
+
+### Kubeflow pipeline: ingest to evaluation
+
+*platform*: The notebook steps must run as a repeatable pipeline, not by hand.
+
+- [ ] KFP v2 pipeline with components: ingest, silver, gold, train, evaluate
+- [ ] Runs on the kind cluster; parameters for date range and model settings
+- [ ] Pipeline definition and how to run it in the README
+
+### MLflow tracking and model registry
+
+*risk*: Risk needs to know which data and parameters produced the model in production.
+
+- [ ] Each training run logs parameters, metrics, data version and the model to MLflow
+- [ ] Models move through registry stages; only a registered model can be served
+- [ ] A run can be reproduced from its MLflow record
+
+### Daily scheduled run before gate closure
+
+*trading*: The forecast must be ready every day by 11:00 CET without anyone pressing a button.
+
+- [ ] Recurring pipeline run each morning (Kubeflow recurring run)
+- [ ] Writes tomorrow's 24 hourly forecasts to gold with a run id
+- [ ] Weekly retraining as a separate schedule
+
+### Serve the price model with KServe
+
+*platform*: Other teams want to call the model over an API instead of reading files.
+
+- [ ] InferenceService on kind serving the registered model
+- [ ] Example request and response in the README
+- [ ] Canary rollout of a new model version with a traffic split
+
+### Model card for the price model
+
+*risk*: Model risk management requires documentation before go-live.
+
+- [ ] Model card: purpose, data, features, training period, metrics, known limits, owner
+- [ ] Lists what the model must not be used for
+- [ ] Stored in docs/ and linked from the MLflow model version
+
+### Secure supply chain for the serving image
+
+*platform, risk*: Risk wants to know exactly what runs in production and that nobody swapped it on the way.
+
+- [ ] Container image scanned with Trivy in CI; build fails on critical CVEs
+- [ ] SBOM generated for the image and stored with the model version in MLflow
+- [ ] Image signed with cosign; the cluster only runs signed images (policy in kind)
+- [ ] Dependencies pinned (uv.lock) and updated by Dependabot or Renovate
+
+## M4 Operations
+
+Monitoring, SLOs, incidents and reporting, as if in production
+
+### Forecast monitoring and drift
+
+*trading*: Trading needs to know when the forecast gets worse, before it costs money.
+
+- [ ] Daily job compares yesterday's forecast with actual prices (MAE per day)
+- [ ] Data drift report on the input features (Evidently or similar)
+- [ ] Dashboard with error and drift over time (Grafana)
+
+### SLO: forecast available by 11:00 CET
+
+*trading, platform*: Make the trading desk's requirement measurable.
+
+- [ ] SLI defined (forecast for all 24 hours present by 11:00 CET), SLO target e.g. 99% of days
+- [ ] Alert when the run has not finished by 10:30 CET
+- [ ] Monthly SLO report
+
+### Game day: SMARD API outage
+
+*platform*: What happens when the data source is down on a trading morning?
+
+- [ ] Simulate: block the SMARD API during the morning run
+- [ ] Defined fallback (e.g. publish the lag-168 baseline, flagged as fallback)
+- [ ] Runbook and a short incident write-up (timeline, impact, fix, follow-ups)
+
+### Monthly accuracy report for risk
+
+*risk*: Risk & compliance reviews model performance monthly.
+
+- [ ] Generated report: accuracy vs baselines, interval coverage, incidents, model versions used
+- [ ] Written for a non-technical reader; numbers reproducible from MLflow
+
+### Secrets and least-privilege access
+
+*platform, risk*: An audit finding at most banks: secrets in Git and service accounts that can do everything.
+
+- [ ] gitleaks as a pre-commit hook and in CI; the repo history is clean
+- [ ] All secrets (.env, LiteLLM master key, Langfuse keys) outside Git, loaded from the environment or a secret store
+- [ ] Kubernetes: one service account per component with minimal RBAC; NetworkPolicies so only the gateway reaches the models
+- [ ] Short write-up: who can access what, and how a key is rotated
+
+## M5 LLM layer
+
+MCP tools and an analyst assistant on top of the data, with evaluation
+
+### MCP server exposing SMARD data as tools
+
+*platform*: Analysts want to ask questions about prices in plain language; agents need tools, not files.
+
+- [ ] MCP server with tools such as get_prices(date range), get_forecast(date), daily_summary(date)
+- [ ] Reachable through the local LLM gateway
+- [ ] README shows a client calling the tools
+
+### Analyst assistant: explain yesterday's prices
+
+*trading*: Trading's morning question: why was yesterday expensive (or negative)?
+
+- [ ] Assistant uses the MCP tools (prices, load, renewables share) to answer
+- [ ] Answers cite the numbers it used; no invented figures
+- [ ] Routed through the gateway; small vs large model compared
+
+### Tracing and cost per call with Langfuse
+
+*platform, risk*: Platform and Risk want to see every LLM call: who asked, which model answered, how long it took and what it cost.
+
+- [ ] Langfuse self-hosted with Docker Compose, bound to 127.0.0.1; keys in .env, never in Git
+- [ ] LiteLLM gateway sends every call to Langfuse (litellm_settings: success_callback)
+- [ ] Traces show model alias, latency, tokens and cost; virtual key or user as a tag
+- [ ] Dashboard compares small vs large: latency, tokens and cost per 1,000 calls (a LinkedIn post)
+
+### Evaluation set for the assistant
+
+*risk*: Before anyone relies on the assistant, measure how often it is right.
+
+- [ ] 20 to 30 questions with expected answers from the data, stored as a Langfuse dataset
+- [ ] Automatic checks for numbers; manual review for explanations
+- [ ] Results per model and prompt version, kept in the repo
+
+### Threat model for the LLM layer
+
+*risk, platform*: Before analysts rely on the assistant, Security wants the risks named and owned.
+
+- [ ] Threat model of gateway, MCP tools and assistant against the OWASP Top 10 for LLM applications
+- [ ] Each risk with a control (existing or planned) and an owner
+- [ ] Data flow diagram: which data may reach which model (local vs cloud)
+- [ ] Stored in docs/security/threat-model.md
+
+### Guardrails on the LLM gateway
+
+*risk, platform*: Risk asks: what stops personal data leaking to a model, or a prompt hijacking the assistant's tools?
+
+- [ ] PII detection on requests (e.g. Presidio) with masking or blocking, configured in the LiteLLM gateway
+- [ ] Prompt-injection check before tool calls; MCP tools are read-only and allow-listed
+- [ ] Per-key limits: allowed models, rate limits and budgets (virtual keys)
+- [ ] Every block or mask logged and visible in Langfuse; a LinkedIn post with before/after examples
+
+### AI governance file: EU AI Act and DORA
+
+*risk*: A regulator or auditor asks how the bank governs this AI system.
+
+- [ ] Risk classification of the forecast model and the assistant under the EU AI Act, with reasoning
+- [ ] Mapping to DORA: ICT risk, incident handling (game day), third-party risk (OpenAI/Bedrock)
+- [ ] Links to model card, threat model, evaluation results and monitoring as evidence
+- [ ] One page a compliance officer can read
+
+## M6 AWS and Bedrock
+
+Run the same model and gateway on AWS, the cloud most banks and fintechs ask for
+
+### AWS account with guardrails
+
+*risk, platform*: Before any experiment, Risk wants to know that cost and access are under control.
+
+- [ ] Root account locked away; daily work through IAM Identity Center with MFA
+- [ ] Budget alarm (e.g. EUR 20 a month) with email alerts
+- [ ] One region for everything (eu-central-1, Frankfurt) for data residency
+- [ ] Setup steps written down in docs/aws.md
+
+### Terraform for the AWS baseline
+
+*platform*: Platform wants every cloud resource in code, so it can be reviewed and torn down.
+
+- [ ] Terraform for an S3 bucket (gold data, model artifacts) and the IAM roles SageMaker and Bedrock need
+- [ ] Remote state with locking; terraform destroy removes everything
+- [ ] Least-privilege IAM: no wildcard actions on production resources
+
+### Train and register the price model on SageMaker
+
+*trading*: Trading's model should run the same way on AWS as on the Mac Studio lab.
+
+- [ ] SageMaker training job with the scikit-learn container, reading gold data from S3
+- [ ] Model registered in the SageMaker Model Registry with its metrics
+- [ ] Comparison with the local run: MAE, run time and cost
+
+### Daily forecast on SageMaker
+
+*trading*: The day-ahead forecast is needed once a day, so a batch job fits better than an always-on endpoint.
+
+- [ ] Batch transform (or a serverless endpoint) producing tomorrow's 24 hourly forecasts
+- [ ] Cost per day written down; resources torn down after the test
+- [ ] Notes on when a real-time endpoint would be worth its cost
+
+### Bedrock behind the LLM gateway
+
+*platform, risk*: Teams want a cloud model as a third option next to small and large, without changing their code.
+
+- [ ] A cloud alias in gateway/litellm.yaml pointing at a Bedrock model in eu-central-1
+- [ ] Routing rule: anything marked sensitive never leaves the local models
+- [ ] bench_llm.py run against small, large and cloud: accuracy, latency and cost per 1,000 tokens
+
+### RAG over market reports with Bedrock Knowledge Bases
+
+*trading, risk*: Analysts want answers grounded in documents (TSO reports, regulator notices), not just in the price data.
+
+- [ ] A small document set in S3 (public reports from SMARD, ENTSO-E, the Bundesnetzagentur)
+- [ ] Bedrock Knowledge Base with a vector store; local alternative with pgvector next to the gateway for comparison
+- [ ] Retrieval quality checked with 15 questions whose answers are in the documents; answers cite their source
+- [ ] Cost per 1,000 questions and per GB indexed written down; everything torn down after the test
+
+### First GPU job: serve an open model with vLLM
+
+*platform*: Platform wants to know what a self-hosted model costs per hour and per 1,000 requests compared with Bedrock.
+
+- [ ] One rented cloud GPU (e.g. g5/g6 on AWS or an L4 on GCP), started from Terraform, shut down automatically after 2 hours
+- [ ] vLLM serving the same open model as the local large alias; added to the gateway as a fourth alias
+- [ ] Load test: throughput, time to first token, GPU utilisation and memory
+- [ ] Cost per hour and per 1,000 requests vs Bedrock vs the Mac Studio, in a short write-up
+
+### Analyst assistant as a Bedrock agent
+
+*trading*: Compare a managed agent service with the self-built assistant from M5.
+
+- [ ] The assistant from M5 rebuilt with Bedrock agents (or AgentCore), using the same tools
+- [ ] Same evaluation set as M5; results side by side
+- [ ] Write-up: what the managed service saves and what it costs (money, lock-in, control)
+
+### AWS cost report
+
+*risk*: "What it cost" belongs in every write-up (a Klarna ad asked for exactly that on CVs).
+
+- [ ] Cost per experiment from Cost Explorer, by service
+- [ ] Local vs AWS comparison for the same workloads
+- [ ] One paragraph a non-technical reader can follow
