@@ -249,7 +249,7 @@ Jupyter data and downloaded lake files are not removed by these commands. Delete
 - [ ] Week 7: LLM serving and prompt evaluation
 - [ ] Week 8: GitOps deployment (Helm, Argo CD) and write-up
 
-Work is tracked as a simulated energy-company backlog (trading, grid operations, risk): see [`docs/BACKLOG.md`](docs/BACKLOG.md), generated from `scripts/backlog.py`, which can also create the GitHub issues (36 tasks in 6 milestones, including AWS, Bedrock, RAG, a GPU job and AI security) and put them on a GitHub Projects board (`uv run python scripts/backlog.py issues --project`).
+Work is tracked as a simulated energy-company backlog (trading, grid operations, risk): see [`docs/BACKLOG.md`](docs/BACKLOG.md), generated from `scripts/backlog.py`, which can also create the GitHub issues (38 tasks in 6 milestones, including AWS, Bedrock, RAG, a GPU job, streaming, a feature store and AI security) and put them on a GitHub Projects board (`uv run python scripts/backlog.py issues --project`).
 
 Side lab (done ahead of week 7): local LLM gateway with a small/large router and a finance benchmark, see [`gateway/README.md`](gateway/README.md).
 

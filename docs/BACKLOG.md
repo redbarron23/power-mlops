@@ -56,6 +56,15 @@ Reliable bronze, silver and gold data for prices, load and renewables
 
 > Done: build_gold.py with price lags, rolling stats, calendar and holiday features (commit 65bf1a2).
 
+### Stream new SMARD values through Kafka
+
+*trading, platform*: Trading wants new actuals and forecasts as soon as they are published, not once a day; Platform wants to see streaming before committing to it.
+
+- [ ] Kafka-compatible broker on kind (Redpanda or Strimzi), with one topic per series
+- [ ] Producer replays SMARD updates at quarter-hour granularity; a consumer writes to silver
+- [ ] Schema in a registry (JSON Schema or Avro); a bad message goes to a dead-letter topic
+- [ ] Lag and throughput visible in Grafana; a short note on when batch is good enough and streaming is not
+
 ## M2 Forecasting models
 
 Baselines, then price and load forecasts that beat them
@@ -122,6 +131,15 @@ Kubeflow pipeline, MLflow tracking and registry, serving
 - [ ] Each training run logs parameters, metrics, data version and the model to MLflow
 - [ ] Models move through registry stages; only a registered model can be served
 - [ ] A run can be reproduced from its MLflow record
+
+### Feature store and data versioning with Feast and DVC
+
+*risk, platform*: Risk asks: which exact data and features trained the model in production, and are training and serving features the same?
+
+- [ ] Feast feature definitions for the gold table (price lags, rolling stats, calendar, renewables share)
+- [ ] Offline store for training, online store (Redis) for the daily forecast; one definition for both
+- [ ] DVC (or Delta/lakeFS) versions the gold data; the data version is logged with each MLflow run
+- [ ] A test fails if training and serving features differ (training/serving skew)
 
 ### Daily scheduled run before gate closure
 
