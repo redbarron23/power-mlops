@@ -2,6 +2,8 @@
 
 Status: proposal. Nothing here is built yet. Input for the ADK spike (#53), the MCP server (#35) and the analyst assistant (#36).
 
+For how prices are set, see [market-background.md](market-background.md).
+
 ## Goal
 
 Answer one question every day from SMARD data: **when is power cheapest to use, and when is it most valuable to sell?**
