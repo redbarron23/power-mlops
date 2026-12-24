@@ -56,6 +56,15 @@ Reliable bronze, silver and gold data for prices, load and renewables
 
 > Done: build_gold.py with price lags, rolling stats, calendar and holiday features (commit 65bf1a2).
 
+### Add load and renewable forecasts to the gold table
+
+*trading*: The price model never sees wind, solar or load: the forecasts are in silver, but build_gold.py only reads prices.
+
+- [ ] Publication time of each SMARD forecast series checked against the 11:00 CET cutoff and noted in the README; a series published later is lagged or left out (no leakage)
+- [ ] build_gold.py joins the usable forecasts from silver: load, wind, solar, residual load, renewables share of load
+- [ ] Missing forecast hours are reported, not silently filled
+- [ ] train_baseline.py re-run: MAE before and after against naive_24h written down
+
 ### Stream new SMARD values through Kafka
 
 *trading, platform*: Trading wants new actuals and forecasts as soon as they are published, not once a day; Platform wants to see streaming before committing to it.
@@ -237,6 +246,15 @@ MCP tools and an analyst assistant on top of the data, with evaluation
 - [ ] Assistant uses the MCP tools (prices, load, renewables share) to answer
 - [ ] Answers cite the numbers it used; no invented figures
 - [ ] Routed through the gateway; small vs large model compared
+
+### Spike: Google ADK for the analyst assistant
+
+*platform*: Platform wants to know whether an agent framework (Google's Agent Development Kit) is worth it before the assistant is built on it.
+
+- [ ] ADK agent connected to the local LiteLLM gateway (small and large alias) and to the read-only MCP tools
+- [ ] Tool calling measured on 10 questions per model: right tool, right arguments, numbers match the data
+- [ ] Compared with a plain tool-calling loop: lines of code, latency, tracing, extra dependencies
+- [ ] Short decision note in docs/: use ADK or not, and why
 
 ### Tracing and cost per call with Langfuse
 
