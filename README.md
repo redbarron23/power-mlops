@@ -76,6 +76,22 @@ Rules:
 - **Every dataset is listed** in `~/data/lake/README.md` with source, download date and licence (lineage).
 - Data never goes into Git (`data/` is in `.gitignore`).
 
+### Gold features
+
+`scripts/build_gold.py` writes one row per hour. The forecast is due at 11:00 on the day before delivery (D-1), so each input is used only if it is published by then:
+
+| Feature | Source | Published | Used for |
+|---|---|---|---|
+| `price_lag_24h`, `_48h`, `_168h`, `price_mean_24h`, `price_std_24h`, `price_mean_168h` | day-ahead price | after each daily auction | 24 hours back and older |
+| `hour`, `weekday`, `month`, `is_weekend`, `is_holiday` | calendar | always known | delivery day |
+| `load_fc`, `load_fc_change_1d` | load forecast | two hours before gate closure (10:00) | delivery day, and its change from the day before |
+| `wind_fc_prev_day`, `solar_fc_prev_day` | wind and solar forecasts | by 18:00 on D-1, **after the cutoff** | the day before delivery |
+| `residual_load_fc_prev_day`, `renewables_share_prev_day` | derived from the above | as late as wind and solar | the day before delivery |
+
+These are the latest permitted times for reporting to ENTSO-E, from the [SMARD user manual](https://www.smard.de/resource/blob/220052/9d526adf4b948599da4a956dfae6dab9/smard-benutzerhandbuch-04-2026-data.pdf) (April 2026). Two limits: SMARD may show a value later than its source reported it, and the load forecast is revised if it changes by 10% or more, while bronze keeps only the latest version. Check on a live morning that `load_fc` for tomorrow is there before 11:00.
+
+Missing forecast hours stay empty and are counted in the build output.
+
 Later, the lake moves to MinIO (S3-compatible object storage on the Mac Studio) so pipeline steps running in Kubernetes can read and write it like cloud storage.
 
 ## Setup

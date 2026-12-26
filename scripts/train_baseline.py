@@ -7,7 +7,8 @@ must not learn from the future it is tested on).
 Models:
   naive_24h    price = same hour yesterday            (no training, the bar to beat)
   naive_168h   price = same hour last week
-  gbm          gradient-boosted trees on all gold features
+  gbm_prices   gradient-boosted trees on price history and calendar only
+  gbm          the same model on all gold features, so the gap shows what the forecasts add
 
 Run:  uv run python scripts/train_baseline.py
 """
@@ -19,6 +20,8 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
+
+from build_gold import FORECAST_FEATURES
 
 GOLD = Path.home() / "data/lake/gold/energy/features/price_features.parquet"
 RESULTS = Path(__file__).resolve().parents[1] / "results"
@@ -50,9 +53,14 @@ def main() -> None:
         "naive_24h": test["price_lag_24h"].to_numpy(),
         "naive_168h": test["price_lag_168h"].to_numpy(),
     }
-    gbm = HistGradientBoostingRegressor(max_iter=500, learning_rate=0.05, random_state=SEED)
-    gbm.fit(train[features], train[TARGET])
-    preds["gbm"] = gbm.predict(test[features])
+    feature_sets = {
+        "gbm_prices": [c for c in features if c not in FORECAST_FEATURES],
+        "gbm": features,
+    }
+    for name, cols in feature_sets.items():
+        model = HistGradientBoostingRegressor(max_iter=500, learning_rate=0.05, random_state=SEED)
+        model.fit(train[cols], train[TARGET])
+        preds[name] = model.predict(test[cols])
 
     results = {name: scores(test[TARGET], p) for name, p in preds.items()}
     base = results["naive_24h"]["mae"]
@@ -71,7 +79,7 @@ def main() -> None:
     out = RESULTS / f"baseline_{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json"
     out.write_text(json.dumps({
         "train_rows": len(train), "test_rows": len(test), "test_start": TEST_START,
-        "features": features, "metrics": results,
+        "features": feature_sets, "metrics": results,
         "mae_by_hour": by_hour.to_dict(),
     }, indent=2))
     print(f"\nwrote {out}")
