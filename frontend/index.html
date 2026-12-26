@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power price assistant</title>
+<meta name="claude:search" content="A clickable prototype of an assistant that explains German day-ahead power prices. Pick one of three sample days, ask a question, and see the answer, the steps behind it and a check that every number came from the data. A green band holds an hourly price chart. Also called an energy price chatbot or analyst dashboard mock-up.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eef7f1);--soft:light-dark(#50565a,#a5b8ad);--mist:light-dark(#eafaf2,#10251a);--line:light-dark(#cfd8d3,#2a4335);--green:#00a862;--on:#0b0b10;--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0}
+.band{padding:24px max(5vw,16px)}.in{max-width:1100px;margin:auto}
+button,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:transparent;padding:8px 14px;text-align:start}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.note{font-size:14px;color:var(--soft);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<style>h1{font-size:clamp(28px,5vw,40px);margin-bottom:6px}#days{margin-top:16px}</style>
+<h1>Power price assistant</h1>
+<p class="note">Prototype with made-up prices, wind, sun and demand. Nothing here is live SMARD data.</p>
+<div class="row" id="days" role="group" aria-label="Sample day"></div>
+</div></header>
+
+<section class="band" id="hero"><div class="in">
+<style>
+#hero{background:var(--green);color:var(--on)}#hero h2{font-size:clamp(26px,5vw,44px);max-width:22ch}
+#read{margin:10px 0 4px;font-weight:500;min-height:1.6em}#chart{display:block;width:100%;height:240px;touch-action:manipulation}
+#chart text{font:13px Inter,sans-serif;fill:var(--on)}#chart .hit{cursor:pointer}
+</style>
+<h2 id="find"></h2>
+<p id="read" aria-live="polite"></p>
+<svg id="chart" role="img" aria-label="Day-ahead price for each hour of the selected day"></svg>
+</div></section>
+
+<section class="band"><div class="in">
+<style>
+#ask{display:flex;gap:8px;margin:12px 0}#q{flex:1;border:1px solid var(--soft);background:var(--bg);padding:8px 12px}
+#ask button{background:var(--green);border-color:var(--green);color:var(--on);font-weight:600}
+#out{display:grid;gap:28px;margin-top:26px}@media(min-width:820px){#out{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}}
+#ans{font-size:20px;line-height:1.5;margin:8px 0 14px}#src{margin-bottom:18px}
+#verdict{font-weight:600;margin:0 0 4px}#verdict.no{color:var(--bad)}
+.sw{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px}.sw input{width:22px;height:22px;min-height:0;accent-color:var(--green);flex:none}
+ol{margin:10px 0 0;padding:0;list-style:none}ol li{padding:12px 0;border-top:1px solid var(--line)}
+ol b{display:block;font-weight:600}ol code{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;margin:6px 0 0;font-size:15px}dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+.who{font-size:14px;color:var(--soft)}
+</style>
+<h2>Ask about this day</h2>
+<form id="ask"><input id="q" aria-label="Your question" placeholder="Why was it expensive?" autocomplete="off"><button>Ask</button></form>
+<div class="row" id="chips"></div>
+<div id="out">
+  <div aria-live="polite">
+    <h2 id="asked"></h2>
+    <p id="ans"></p>
+    <p class="note" id="src"></p>
+    <p id="verdict"></p>
+    <p class="note" id="why"></p>
+    <label class="sw" for="bad"><input type="checkbox" id="bad"><span>Make the model get a number wrong</span></label>
+  </div>
+  <div><h2>How it got there</h2><ol id="steps"></ol></div>
+</div>
+</div></section>
+
+<section class="band" id="foot"><div class="in">
+<style>#foot{background:var(--mist)}#foot p{max-width:68ch;margin:8px 0 0}</style>
+<h2>What the real one adds</h2>
+<p>The same screen would sit on top of your silver and gold tables. A local model would choose the tool and write the sentence. The calculation and the number check stay in plain Python, as they are plain code here.</p>
+<p class="note">Wholesale prices leave out grid fees and taxes. A live version credits Bundesnetzagentur | SMARD.de.</p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const DAYS=[
+{id:'still',name:'Still, cold Tuesday',load:[52,50,49,49,50,53,60,66,69,70,70,69,68,67,66,66,68,72,73,71,67,63,58,54],wind:[8,8,7,7,7,6,6,6,5,5,5,5,5,5,5,5,5,5,6,6,7,7,8,8],solar:[0,0,0,0,0,0,0,0,1,3,5,6,6,5,3,1,0,0,0,0,0,0,0,0]},
+{id:'sunny',name:'Sunny, windy Sunday',load:[41,39,38,38,38,38,39,41,44,46,47,48,47,45,43,42,43,45,47,48,47,45,43,41],wind:[17,17,18,18,18,18,18,19,19,20,20,21,21,21,21,20,20,19,18,17,16,16,15,15],solar:[0,0,0,0,0,1,4,10,18,26,32,36,38,37,34,28,21,13,6,1,0,0,0,0]},
+{id:'usual',name:'Ordinary Wednesday',load:[47,45,44,44,45,49,56,62,64,65,65,65,64,63,61,60,61,63,64,62,59,56,53,49],wind:[14,14,14,15,15,14,14,13,13,13,13,14,14,15,15,15,14,14,13,13,13,14,14,14],solar:[0,0,0,0,0,0,1,4,9,14,18,20,20,19,15,10,5,1,0,0,0,0,0,0]}];
+const TYP={price:95,load:56,wind:13,solar:7};
+const CURVE=[[-15,-90],[0,-30],[10,0],[20,45],[30,75],[40,98],[50,135],[58,210],[65,340],[72,480]];
+const price=r=>{for(let i=1;i<CURVE.length;i++){const[a,p]=CURVE[i-1],[b,q]=CURVE[i];if(r<=b)return Math.round(p+(Math.max(r,a)-a)/(b-a)*(q-p))}return 480};
+const sum=a=>a.reduce((x,y)=>x+y,0),avg=a=>Math.round(sum(a)/a.length);
+DAYS.forEach(d=>{d.price=d.load.map((l,h)=>price(l-d.wind[h]-d.solar[h]))});
+const hh=h=>String(h).padStart(2,'0')+':00',eur=n=>(n<0?'−':'')+'€'+Math.abs(n);
+const win=(p,n,s)=>{let b=0,v=null;for(let i=0;i+n<=24;i++){const t=sum(p.slice(i,i+n))*s;if(v===null||t<v){v=t;b=i}}return b};
+const span=(s,n)=>Array.from({length:n},(_,i)=>s+i);
+
+const Q={
+why:{label:'Why this price?',tool:'get_prices, get_grid_forecast',calc:'compare with a typical day',run(d){
+  const p=avg(d.price),l=avg(d.load),w=avg(d.wind),s=avg(d.solar),top=win(d.price,1,-1),r=l-w-s,t=TYP.load-TYP.wind-TYP.solar;
+  const data=[['Average price',eur(p)],['Typical price',eur(TYP.price)],['Demand',l+' GW'],['Typical demand',TYP.load+' GW'],['Wind',w+' GW'],['Typical wind',TYP.wind+' GW'],['Sun',s+' GW'],['Typical sun',TYP.solar+' GW'],['Left for other plants',r+' GW'],['Typically left',t+' GW'],['Dearest hour',hh(top)],['Its price',eur(d.price[top])]];
+  const far=Math.abs(p-TYP.price)>25,text=far?`The average was ${eur(p)}, against ${eur(TYP.price)} on a typical day. Demand was ${l} GW, with ${w} GW expected from wind and ${s} GW from sun. That left ${r} GW for other plants instead of ${t} GW, so ${p>TYP.price?'dearer':'cheaper'} plants set the price. The peak was ${eur(d.price[top])} at ${hh(top)}.`:`Nothing unusual. The average was ${eur(p)}, close to the typical ${eur(TYP.price)}. Other plants had to cover ${r} GW, against ${t} GW normally. The peak was ${eur(d.price[top])} at ${hh(top)}.`;
+  return{data,text,mark:[top]}}},
+buy:{label:'Cheapest 3 hours?',tool:'get_prices',calc:'best_hours(3, cheapest)',run(d){
+  const i=win(d.price,3,1),v=avg(d.price.slice(i,i+3)),p=avg(d.price);
+  return{data:[['Start',hh(i)],['End',hh(i+3)],['Average in that block',eur(v)],['Average all day',eur(p)]],text:`Use power from ${hh(i)} to ${hh(i+3)}. It averages ${eur(v)}, against ${eur(p)} for the whole day.${v<0?' The price is below zero, so buyers are paid to take power.':''}`,mark:span(i,3)}}},
+sell:{label:'Best 3 hours to sell?',tool:'get_prices',calc:'best_hours(3, dearest)',run(d){
+  const i=win(d.price,3,-1),v=avg(d.price.slice(i,i+3)),p=avg(d.price);
+  return{data:[['Start',hh(i)],['End',hh(i+3)],['Average in that block',eur(v)],['Average all day',eur(p)]],text:`Sell from ${hh(i)} to ${hh(i+3)}. It averages ${eur(v)}, against ${eur(p)} for the whole day.`,mark:span(i,3)}}},
+neg:{label:'Any prices below zero?',tool:'get_prices',calc:'count hours below zero',run(d){
+  const m=d.price.map((p,h)=>p<0?h:-1).filter(h=>h>=0),lo=win(d.price,1,1);
+  return{data:[['Hours below zero',String(m.length)],['Lowest price',eur(d.price[lo])],['At',hh(lo)]],text:m.length?`Yes, in ${m.length} hours. The lowest was ${eur(d.price[lo])} at ${hh(lo)}.`:`No. The lowest price was ${eur(d.price[lo])} at ${hh(lo)}.`,mark:m.length?m:[lo]}}},
+bat:{label:'What would a battery earn?',tool:'get_prices',calc:'charge 2 h, discharge 2 h later, lose 12%',run(d){
+  let b={v:0};for(let i=0;i<=20;i++)for(let j=i+2;j<=22;j++){const c=d.price[i]+d.price[i+1],s=.88*(d.price[j]+d.price[j+1]);if(s-c>b.v)b={v:s-c,i,j,c,s}}
+  if(!b.v)return{data:[['Best profit',eur(0)]],text:'Nothing. The gap between hours is too small to cover the losses.',mark:[]};
+  const c=Math.round(b.c),s=Math.round(b.s);
+  return{data:[['Charge from',hh(b.i)],['Cost of charging 2 MWh',eur(c)],['Discharge from',hh(b.j)],['Income',eur(s)],['Profit before wear and fees',eur(s-c)]],text:`About ${eur(s-c)}, before wear and fees. Charge for 2 hours from ${hh(b.i)} and discharge from ${hh(b.j)}. Income is ${eur(s)}; charging ${c<0?'earns another '+eur(-c):'costs '+eur(c)}.`,mark:[b.i,b.i+1,b.j,b.j+1],extra:[eur(-c)]}}}
+};
+const ORDER=['why','buy','sell','neg','bat'];
+const route=t=>/batter|charge|earn|profit/i.test(t)?'bat':/negativ|below|zero|minus/i.test(t)?'neg':/sell|dearest|highest|export/i.test(t)?'sell':/cheap|lowest|buy|use|wash|when/i.test(t)?'buy':/why|expens|explain|reason|high|price/i.test(t)?'why':null;
+const nums=s=>s.match(/\d\d:\d\d|−?€?\d+/g)||[];
+const st={day:'still',q:'why',bad:false,pick:null,miss:false};
+let marks=[];
+
+function answer(){
+  const d=DAYS.find(x=>x.id===st.day),q=Q[st.q],r=q.run(d);marks=r.mark;
+  const ok=new Set(nums(r.data.map(x=>x[1]).concat(r.extra||[],q.calc).join(' ')));
+  let text=r.text;
+  if(st.bad){const n=nums(text).find(x=>/€\d/.test(x))||nums(text)[0];text=text.replace(n,n.replace(/\d+/,x=>String(+x+37)))}
+  const wrong=nums(text).filter(n=>!ok.has(n)),good=!wrong.length;
+  $('asked').textContent=q.label;
+  $('ans').textContent=st.miss?'This prototype only knows the five questions above. The real assistant would pass yours to the model.':good?text:'The explanation is held back. The figures from the data are listed under step 2.';
+  $('src').textContent=st.miss?'':'Prices are per MWh. Source: sample data for '+d.name+'.';
+  $('verdict').className=good?'':'no';
+  $('verdict').textContent=st.miss?'':good?'Number check passed':'Number check failed';
+  $('why').textContent=st.miss?'':good?`All ${nums(text).length} figures in the answer appear in the data.`:`The model wrote ${wrong.join(', ')}, which is not in the data. You never see the wrong sentence.`;
+  const S=[['Pick the tools',q.tool,'Model'],['Get the data and calculate',q.calc,'Plain code',r.data],['Write the explanation',st.bad?'one number changed on purpose':'uses only the figures from step 2','Model (a fixed template here)'],['Check every number',good?'all found in step 2':'not found: '+wrong.join(', '),'Plain code']];
+  $('steps').innerHTML=st.miss?'':S.map(([a,b,w,t],i)=>`<li><b>${i+1}. ${a}</b><code>${b}</code> <span class="who">· ${w}</span>${t?'<dl>'+t.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')+'</dl>':''}</li>`).join('');
+}
+function head(){
+  const d=DAYS.find(x=>x.id===st.day),p=avg(d.price);
+  $('find').textContent=`${eur(p)} per MWh on average, from ${eur(Math.min(...d.price))} to ${eur(Math.max(...d.price))}`;
+  $('read').textContent=st.pick===null?'Dark bars are the hours in the answer. Tap any bar.':`${hh(st.pick)}: ${eur(d.price[st.pick])}. Demand ${d.load[st.pick]} GW, wind ${d.wind[st.pick]} GW, sun ${d.solar[st.pick]} GW.`;
+  $('days').innerHTML=DAYS.map(x=>`<button data-d="${x.id}" aria-pressed="${x.id===st.day}">${x.name}</button>`).join('');
+  $('chips').innerHTML=ORDER.map(k=>`<button data-q="${k}" aria-pressed="${k===st.q&&!st.miss}">${Q[k].label}</button>`).join('');
+}
+function draw(){
+  const d=DAYS.find(x=>x.id===st.day),s=$('chart'),W=s.clientWidth||340,H=240,L=44,B=26,T=12;
+  const hi=Math.max(...d.price,0),lo=Math.min(...d.price,0),y=v=>T+(hi-v)/(hi-lo)*(H-B-T),w=(W-L)/24;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const ticks=[...new Set([hi,0,lo])];
+  s.innerHTML=ticks.map(t=>`<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="#0b0b10" stroke-opacity="${t?.25:.8}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end">${eur(t)}</text>`).join('')
+  +d.price.map((p,h)=>{const a=y(Math.max(p,0)),b=y(Math.min(p,0));return`<rect x="${L+h*w+1}" y="${a}" width="${Math.max(w-2,2)}" height="${Math.max(b-a,2)}" fill="${marks.includes(h)?'#0b0b10':'#fff'}"${st.pick===h?' stroke="#0b0b10" stroke-width="2"':''}/><rect class="hit" data-h="${h}" x="${L+h*w}" y="0" width="${w}" height="${H-B}" fill="transparent"/>`}).join('')
+  +[0,6,12,18].map(h=>`<text x="${L+h*w}" y="${H-6}">${hh(h)}</text>`).join('');
+}
+function show(){answer();head();draw()}
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){st.day=b.dataset.d;st.pick=null;show();$('days').querySelector(`[data-d=${st.day}]`).focus()}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){st.q=b.dataset.q;st.miss=false;show();$('chips').querySelector(`[data-q=${st.q}]`).focus()}});
+$('chart').addEventListener('click',e=>{const h=e.target.dataset.h;if(h!==undefined){st.pick=+h;head();draw()}});
+$('ask').addEventListener('submit',e=>{e.preventDefault();const t=$('q').value.trim()||'why',k=route(t);st.miss=!k;if(k)st.q=k;show()});
+$('bad').addEventListener('change',e=>{st.bad=e.target.checked;show()});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({...st,text:$('q').value}));
+const start=x=>{if(x&&DAYS.some(d=>d.id===x.day)&&Q[x.q]){Object.assign(st,{day:x.day,q:x.q,bad:!!x.bad,miss:!!x.miss});$('q').value=x.text||'';$('bad').checked=st.bad}show()};
+show();
+if(hot?.ready)hot.ready(start);else if(hot?.data)start(hot.data);
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+}
+</script>
+</body>
+</html>
