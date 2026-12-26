@@ -157,6 +157,24 @@ Kubeflow pipeline, MLflow tracking and registry, serving
 - [ ] Example request and response in the README
 - [ ] Canary rollout of a new model version with a traffic split
 
+### Model releases as pull requests (GitOps with Argo CD)
+
+*platform, risk*: Risk asks: who approved the model now in production, and how do we go back? Platform wants no manual kubectl.
+
+- [ ] KServe InferenceService and gateway manifests live in Git (Helm or Kustomize); Argo CD syncs them to kind
+- [ ] Registering a new model version in MLflow opens a PR that bumps the version in the manifest
+- [ ] Merge deploys it; rollback is a Git revert, demonstrated once and timed
+- [ ] Commit history gives an audit trail: model version, reviewer, date (see ADR 0003)
+
+### Canary release with an automatic evaluation gate
+
+*trading, platform*: Trading accepts a new model only if it is at least as good as the current one on live traffic.
+
+- [ ] Argo Rollouts (or KServe canary) sends 10% of requests to the new model version
+- [ ] Analysis step checks forecast error against the current model and p95 latency against the SLO
+- [ ] Promotes automatically when both pass, rolls back automatically when either fails
+- [ ] One forced failure (a deliberately worse model) is rolled back and written up
+
 ### Model card for the price model
 
 *risk*: Model risk management requires documentation before go-live.
@@ -281,6 +299,15 @@ MCP tools and an analyst assistant on top of the data, with evaluation
 - [ ] Mapping to DORA: ICT risk, incident handling (game day), third-party risk (OpenAI/Bedrock)
 - [ ] Links to model card, threat model, evaluation results and monitoring as evidence
 - [ ] One page a compliance officer can read
+
+### Prompts, routing and guardrails as versioned config (GitOps for the LLM layer)
+
+*platform, risk*: Risk wants every change to a prompt, model route or guardrail reviewed and reversible, like code.
+
+- [ ] LiteLLM model list, router rules, guardrail settings and system prompts live in Git, deployed by Argo CD
+- [ ] CI runs the evaluation set on every PR; merge is blocked if quality, cost per successful task or guardrail tests regress
+- [ ] Each deployed config carries a version that Langfuse traces record, so answers can be traced to a config
+- [ ] Rollback of a bad prompt change shown end to end
 
 ## M6 AWS and Bedrock
 

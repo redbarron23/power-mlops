@@ -11,6 +11,7 @@ A decision is never edited away: if it changes, write a new ADR that supersedes 
 |---|---|---|---|
 | [0001](0001-route-small-by-default.md) | Route to the small local model by default; large only when needed | Accepted | 2026-12 |
 | [0002](0002-gateway-loopback-only.md) | Bind the gateway and model servers to 127.0.0.1; master key from the environment | Accepted | 2026-12 |
+| [0003](0003-gitops-for-models-and-prompts.md) | Deploy models, prompts and gateway config through GitOps (Argo CD) | Accepted | 2026-12 |
 
 Candidates for the next ADRs: batch forecast instead of a real-time endpoint (M6), Feast instead of a
 homemade feature table (M3), sensitive data never leaves the local models (M5/M6), Kafka only where batch
