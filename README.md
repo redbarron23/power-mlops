@@ -168,7 +168,7 @@ For VS Code's general Remote - SSH setup and troubleshooting, see the [official 
 
 5. Select `studio`, or choose **Add New SSH Host...** if it is not listed. Enter the SSH command, for example `ssh studio`, to add it to VS Code's SSH configuration.
 6. When VS Code opens the remote window, confirm that the window indicator in the bottom-left corner reads `SSH: studio`.
-7. Select **Open Folder**, enter `/Users/jhourihane/projects/power-mlops` (or the Studio path where this repository is checked out), and select **OK**.
+7. Select **Open Folder**, enter the path to the `power-mlops` checkout on Studio, and select **OK**.
 
 VS Code will install its remote server components on the Studio automatically. From that point, the integrated terminal runs on the Studio and is suitable for project commands such as `uv sync`, running scripts and starting Jupyter. Local laptop VS Code may not see remote-SSH extensions or tools, so install extensions in the remote window when prompted.
 
