@@ -38,6 +38,24 @@ Reliable bronze, silver and gold data for prices, load and renewables
 
 > Done: wind, solar, load and residual load forecasts ingested into bronze and silver (commit 3140196).
 
+### Ingest ENTSO-E day-ahead forecasts and cross-border flows
+
+*trading, grid-ops*: Trading wants what the market saw before the auction: the official load and wind/solar forecasts, and power flows with the neighbours.
+
+- [ ] Pull from the ENTSO-E Transparency Platform API (free account; the security token lives in .env, never in Git)
+- [ ] Series for the DE-LU bidding zone: day-ahead load forecast, wind and solar forecast, cross-border physical flows and scheduled exchanges with FR, NL, AT, CH, PL, CZ, DK
+- [ ] Same bronze/silver layout as SMARD; a check that ENTSO-E and SMARD actuals agree within a set tolerance
+- [ ] Note which series are published before the 12:00 auction and so can be used as features
+
+### Ingest French generation and load from RTE eCO2mix
+
+*trading*: French nuclear availability and French demand move German prices through interconnectors; Trading wants them in the model.
+
+- [ ] Download eCO2mix national data (load, nuclear, hydro, wind, solar, exchanges) from RTE / the ODRE open-data portal
+- [ ] Quarter-hour data aligned to UTC and the same silver schema as SMARD
+- [ ] Notebook: German day-ahead price against French nuclear output and the DE-FR exchange, with a short note on what it shows
+- [ ] A French glossary in the README (consommation, production nucléaire, échanges transfrontaliers, prévision J-1)
+
 ### Data quality checks on silver
 
 *risk*: Risk asks how we know the data is complete before a model uses it.
@@ -50,7 +68,7 @@ Reliable bronze, silver and gold data for prices, load and renewables
 
 *team*: Models need one table with the target and its features, built the same way every time.
 
-- [x] Features: price lags 24h and 168h, hour, weekday, German public holidays, load, renewables share of load
+- [x] Features: price lags 24h and 168h, hour, weekday, German public holidays, load, renewables share of load, ENTSO-E day-ahead wind/solar/load forecasts, French nuclear output, net imports
 - [x] Written to gold as Parquet with a feature list in the README
 - [x] No feature uses information that was not available at 11:00 CET the day before (no leakage)
 

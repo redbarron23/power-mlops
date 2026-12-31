@@ -55,6 +55,13 @@ The API timestamps are already UTC epoch milliseconds, so the daylight-saving ha
 
 **Licence and attribution:** check SMARD's terms of use before publishing data or results, and credit the source as "Bundesnetzagentur | SMARD.de".
 
+### Further sources (planned)
+
+- **ENTSO-E Transparency Platform** (<https://transparency.entsoe.eu>): Europe-wide day-ahead load, wind and solar forecasts and cross-border flows. The API needs a free account and a security token; keep the token in `.env` (`ENTSOE_API_TOKEN`), never in Git.
+- **RTE éCO2mix** (<https://www.rte-france.com/eco2mix>, bulk data via <https://odre.opendatasoft.com>): French load, generation by source (nuclear, hydro, wind, solar) and exchanges. France is Germany's largest interconnected neighbour, and French nuclear availability moves German prices.
+
+Check each source's terms of use and credit it as it asks.
+
 ## Data lake (medallion architecture)
 
 Data is kept outside this repository, in `~/data/lake/`, organised in three layers:
