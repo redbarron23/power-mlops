@@ -111,6 +111,15 @@ Baselines, then price and load forecasts that beat them
 
 - [ ] Quantile regression (10% and 90%) for the price model
 - [ ] Coverage check: the 80% interval contains about 80% of actual prices in the test period
+- [ ] Score the intervals with pinball (quantile) loss, the metric traders and forecast providers use
+
+### Point-in-time correct features
+
+*trading, risk*: Risk asks: could the backtest have used data that was not yet known when the forecast was made?
+
+- [ ] Every feature row carries an 'as of' timestamp: only values published before the forecast deadline are used
+- [ ] One deliberate leak (e.g. a daily average that includes later hours) shown with its effect on backtest error
+- [ ] A test that fails if any feature timestamp is later than the forecast time
 
 ## M3 MLOps pipeline
 
@@ -195,6 +204,15 @@ Kubeflow pipeline, MLflow tracking and registry, serving
 ## M4 Operations
 
 Monitoring, SLOs, incidents and reporting, as if in production
+
+### Daily forecast delivered before the day-ahead deadline
+
+*trading, platform*: Trading needs tomorrow's forecast before the day-ahead auction; a late forecast is worth nothing.
+
+- [ ] Scheduled run produces tomorrow's 96 quarter-hour price forecasts (with intervals) by 10:00 Europe/Berlin every day
+- [ ] On-time rate tracked as an SLO (target 99%) with an alert when the forecast is late or missing
+- [ ] Fallback: if training or data ingestion fails, publish the last good model's forecast (or the lag-168 baseline) and flag it
+- [ ] Each published forecast stored with its model version, so live error can be compared with the backtest later
 
 ### Forecast monitoring and drift
 
