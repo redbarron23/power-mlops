@@ -56,6 +56,15 @@ Reliable bronze, silver and gold data for prices, load and renewables
 - [ ] Notebook: German day-ahead price against French nuclear output and the DE-FR exchange, with a short note on what it shows
 - [ ] A French glossary in the README (consommation, production nucléaire, échanges transfrontaliers, prévision J-1)
 
+### Ingest weather forecasts as covariates
+
+*trading, grid-ops*: Wind and solar output, and so prices, follow the weather; the model needs the weather forecast that was known before the auction.
+
+- [ ] Hourly forecasts of wind speed (100 m), solar radiation and temperature for a handful of German locations, from Open-Meteo (historical forecast API) or DWD open data
+- [ ] Stored with the time the forecast was issued, so the backtest only uses forecasts available before the 12:00 deadline
+- [ ] Handles gaps and stale feeds: a missing run falls back to the previous run and is flagged, never silently filled
+- [ ] Note on the data licence and attribution (DWD / Open-Meteo terms)
+
 ### Data quality checks on silver
 
 *risk*: Risk asks how we know the data is complete before a model uses it.
@@ -68,7 +77,7 @@ Reliable bronze, silver and gold data for prices, load and renewables
 
 *team*: Models need one table with the target and its features, built the same way every time.
 
-- [x] Features: price lags 24h and 168h, hour, weekday, German public holidays, load, renewables share of load, ENTSO-E day-ahead wind/solar/load forecasts, French nuclear output, net imports
+- [x] Features: price lags 24h and 168h, hour, weekday, German public holidays, load, renewables share of load, ENTSO-E day-ahead wind/solar/load forecasts, French nuclear output, net imports, weather forecasts (wind, radiation, temperature)
 - [x] Written to gold as Parquet with a feature list in the README
 - [x] No feature uses information that was not available at 11:00 CET the day before (no leakage)
 
@@ -130,6 +139,15 @@ Baselines, then price and load forecasts that beat them
 - [ ] Quantile regression (10% and 90%) for the price model
 - [ ] Coverage check: the 80% interval contains about 80% of actual prices in the test period
 - [ ] Score the intervals with pinball (quantile) loss, the metric traders and forecast providers use
+
+### Conformal calibration of the forecast bands
+
+*risk, trading*: An optimiser or trader can only rely on the 80% band if it really holds about 80% of outcomes, also in new months.
+
+- [ ] Split conformal prediction on a calibration window to adjust the quantile bands (e.g. MAPIE or a short hand-written version)
+- [ ] Coverage before and after calibration, per hour of day and for negative-price hours
+- [ ] Rolling recalibration in the backtest, so coverage holds as the market changes
+- [ ] One paragraph in plain words: what calibrated means and why it matters to the optimiser
 
 ### Point-in-time correct features
 
