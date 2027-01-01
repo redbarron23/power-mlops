@@ -241,6 +241,16 @@ Kubeflow pipeline, MLflow tracking and registry, serving
 
 Monitoring, SLOs, incidents and reporting, as if in production
 
+### Public daily forecast service with an incident log
+
+*trading, platform*: Production means other people rely on the forecast: publish it every day, in the open, and run it like a service for 6 months.
+
+- [ ] A small public page and a JSON API with tomorrow's day-ahead price forecast and its 80% band, updated by 10:00 Europe/Berlin
+- [ ] Public accuracy history: forecast vs actual, MAE and pinball loss per week, on-time rate against the 99% SLO
+- [ ] docs/incidents.md: one entry per incident (date, impact, cause, fix, follow-up), written within a day
+- [ ] Runs for at least 6 months; a short monthly note on LinkedIn with the numbers and one lesson
+- [ ] Attribution for SMARD, ENTSO-E and weather data on the page; no secrets or personal data in the public repo
+
 ### Daily forecast delivered before the day-ahead deadline
 
 *trading, platform*: Trading needs tomorrow's forecast before the day-ahead auction; a late forecast is worth nothing.

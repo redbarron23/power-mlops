@@ -186,6 +186,13 @@ TASKS = [
       "Image signed with cosign; the cluster only runs signed images (policy in kind)",
       "Dependencies pinned (uv.lock) and updated by Dependabot or Renovate"]),
     # M4 Operations
+    (3, "Public daily forecast service with an incident log", ["ops", "stakeholder:trading", "stakeholder:platform"],
+     "Production means other people rely on the forecast: publish it every day, in the open, and run it like a service for 6 months.",
+     ["A small public page and a JSON API with tomorrow's day-ahead price forecast and its 80% band, updated by 10:00 Europe/Berlin",
+      "Public accuracy history: forecast vs actual, MAE and pinball loss per week, on-time rate against the 99% SLO",
+      "docs/incidents.md: one entry per incident (date, impact, cause, fix, follow-up), written within a day",
+      "Runs for at least 6 months; a short monthly note on LinkedIn with the numbers and one lesson",
+      "Attribution for SMARD, ENTSO-E and weather data on the page; no secrets or personal data in the public repo"]),
     (3, "Daily forecast delivered before the day-ahead deadline", ["ops", "stakeholder:trading", "stakeholder:platform"],
      "Trading needs tomorrow's forecast before the day-ahead auction; a late forecast is worth nothing.",
      ["Scheduled run produces tomorrow's 96 quarter-hour price forecasts (with intervals) by 10:00 Europe/Berlin every day",
