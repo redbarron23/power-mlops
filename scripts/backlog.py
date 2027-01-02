@@ -186,6 +186,13 @@ TASKS = [
       "Image signed with cosign; the cluster only runs signed images (policy in kind)",
       "Dependencies pinned (uv.lock) and updated by Dependabot or Renovate"]),
     # M4 Operations
+    (3, "Serverless GCP deployment of the daily forecast (Terraform)", ["ops", "infra", "finops", "stakeholder:platform"],
+     "The public forecast needs a host that is always on and costs almost nothing: see ADR 0004.",
+     ["Terraform for: Artifact Registry, Cloud Run job, Cloud Scheduler (about 08:30 Europe/Berlin, one retry), Cloud Storage buckets, Secret Manager, service accounts with least privilege",
+      "GitHub Actions builds the container and applies Terraform through Workload Identity Federation; no service-account keys anywhere",
+      "Cloud Monitoring alerts: job failed, and forecast JSON not updated by 10:00",
+      "Billing budget with alerts at EUR 5 and EUR 10, created before anything else; actual monthly cost recorded in the README",
+      "The same container image runs locally (kind) and on Cloud Run"]),
     (3, "Public daily forecast service with an incident log", ["ops", "stakeholder:trading", "stakeholder:platform"],
      "Production means other people rely on the forecast: publish it every day, in the open, and run it like a service for 6 months.",
      ["A small public page and a JSON API with tomorrow's day-ahead price forecast and its 80% band, updated by 10:00 Europe/Berlin",

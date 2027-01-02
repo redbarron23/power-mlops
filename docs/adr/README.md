@@ -16,3 +16,4 @@ A decision is never edited away: if it changes, write a new ADR that supersedes 
 Candidates for the next ADRs: batch forecast instead of a real-time endpoint (M6), Feast instead of a
 homemade feature table (M3), sensitive data never leaves the local models (M5/M6), Kafka only where batch
 is not good enough (M1).
+- [0004. Run the public daily forecast serverless on GCP](0004-serverless-gcp-for-the-public-daily-forecast.md) (Proposed)
